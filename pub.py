@@ -1,11 +1,19 @@
+"""
+One pub of the pubcrawl simulation.
+
+Method names follow pubcrawl_model.py. The Pub owns its own lists
+(inside, queue) and opening/closing. Agent states stay in the model.
+
+"""
+
 class Pub:
 
-    def __init__(self, pub_id, pub_data):
-
+    def __init__(self, pub_id, pub_data, walktimes=None):
         """
-        Initialize one pub with its static properties.
+        pub_id:    index of the pub (same index as in the walktimes matrix)
+        pub_data:  one entry of the pubs dict
+        walktimes: walktimes matrix from the model (needed for get_distance)
         """
-
         # Static attributes
         self.id = pub_id
         self.name = pub_data["name"]
@@ -15,70 +23,120 @@ class Pub:
         self.closing_time = pub_data["close"]
         self.popularity = pub_data["popularity"]
         self.staying_score = pub_data["staying"]
+        self.walktimes = walktimes
 
         # Dynamic attributes
         self.is_open = False
         self.agents_inside = []
-        self.queue = []
-        self.number_inside = 0
-        self.queue_length = 0
+        self.queue = deque()
+
+    # opening and closing 
+
+    def get_opening(self, time):
+        """True in the time step in which the pub opens."""
+        return time == self.opening_time
+
+    def get_closing(self, time):
+        """True in the time step in which the pub closes."""
+        return time == self.closing_time
 
     def open_pub(self):
+        """Open the pub (starts empty)."""
+        self.is_open = True
+        self.agents_inside = []
+        self.queue = deque()
 
-        """Open the pub."""
+    def close(self):
+        """
+        Close the pub and empty it.
+        Returns everyone who was inside or in the queue.
+        """
+        removed = list(self.agents_inside) + list(self.queue)
+        self.agents_inside = []
+        self.queue = deque()
+        self.is_open = False
+        return removed
 
-        pass
+    # inside and queue 
 
-    def close_pub(self):
+    def add_agent_to_inside(self, agent):
+        """Let an agent in. Returns False (nothing happens) if closed or full."""
+        if self.get_num_empty_spots() <= 0:
+            return False
+        self.agents_inside.append(agent)
+        return True
 
-        """Close the pub and remove all agents."""
-
-        pass
-
-    def add_to_queue(self, agent):
-
-        """Add an arriving agent to the queue."""
-
-        pass
-
-    def remove_from_queue(self, agent):
-
-        """Remove an agent from the queue."""
-
-        pass
-
-    def admit_agents(self):
-
-        """Admit agents from the queue if capacity is available."""
-
-        pass
+    def add_agent_to_queue(self, agent):
+        """Add an agent to the queue. Returns False if the pub is closed."""
+        if not self.is_open:
+            return False
+        self.queue.append(agent)
+        return True
 
     def remove_agent(self, agent):
+        """Remove an agent from inside (when they leave). Returns True if found."""
+        try:
+            self.agents_inside.remove(agent)
+            return True
+        except ValueError:
+            return False
 
-        """Remove an agent from inside the pub."""
+    def remove_from_queue(self, agent):
+        """Remove an agent from the queue (e.g. gives up). Returns True if found."""
+        try:
+            self.queue.remove(agent)
+            return True
+        except ValueError:
+            return False
 
-        pass
+    def move_queue(self):
+        """
+        Admit agents from the queue while there is space.
+        Returns the admitted agents so the model can update their state.
+        """
+        admitted = []
+        while self.queue and self.get_num_empty_spots() > 0:
+            agent = self.queue.popleft()
+            self.agents_inside.append(agent)
+            admitted.append(agent)
+        return admitted
 
-    def update_counts(self):
+    def whose_inside(self):
+        """Copy of the list of agents inside (safe to iterate while agents leave)."""
+        return list(self.agents_inside)
 
-        """Update the number of people inside and in the queue."""
+    def get_queue(self):
+        """Current queue length."""
+        return len(self.queue)
 
-        pass
+    def get_num_empty_spots(self):
+        """Free places inside (0 if closed)."""
+        if not self.is_open:
+            return 0
+        return max(self.capacity - len(self.agents_inside), 0)
 
-    def get_queue_length(self):
+   
+    # neccessary information for agents about pub -> maybe in the wrong file here idk
 
-        """Return the current queue length."""
+    def get_popularity(self):
+        return self.popularity
 
-        pass
+    def get_section(self):
+        return self.program
 
-    def get_number_inside(self):
+    def get_distance(self, position):
+        """
+        Walking time from position to this pub.
+        position can be a Pub, a pub index, or None (not at a pub -> 0).
+        """
+        if position is None:
+            return 0
+        if self.walktimes is None:
+            raise RuntimeError("Pub was created without a walktimes matrix")
+        start = position.id if isinstance(position, Pub) else int(position)
+        return int(self.walktimes[start, self.id])
 
-        """Return the current number of people inside."""
-
-        pass
-
-    def get_available_capacity(self):
-
-        """Return the remaining capacity."""
-
-        pass
+    def __repr__(self):
+        status = "open" if self.is_open else "closed"
+        return (f"Pub({self.name}, {status}, "
+                f"{len(self.agents_inside)}/{self.capacity} inside, queue {len(self.queue)})")
