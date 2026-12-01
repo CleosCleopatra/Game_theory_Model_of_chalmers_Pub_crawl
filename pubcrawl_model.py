@@ -1,4 +1,9 @@
 import numpy as np
+from optimal_agent import *
+
+# Definitions of indeces, based on the state variable in Agent class:
+states_lst = ["not arrived","without pub","walking","in queue","in pub"]
+
 
 agent_types = {"type 1": {"a_average": 0.1, "a_std": 0.04, "b_average": 0.9, "b_std": 0.05, "c_average": 7, "c_std": 1, "d_average": 5, "d_std": 1, "arrival_average": 50, "arrival_std": 50, "leaves_average": 60 * 5, "leaves_std": 120, "stay_average": 120, "stay_std": 30, "share": 25},
                "type 2": {"a_average": 0.9, "a_std": 0.05, "b_average": 0.1, "b_std": 0.05, "c_average": 4, "c_std": 1, "d_average": 40, "d_std": 8, "arrival_average": 15, "arrival_std": 10, "leaves_average": 60 * 8, "leaves_std": 60, "stay_average": 40, "stay_std": 10, "share": 50},
@@ -26,8 +31,9 @@ pubs = {
     18: {"name": "Café Bulten",     "program": None,   "capacity": 90,  "open": 60,  "close": 480, "popularity": 0.7, "staying": 0.5},
 }
 
-
-
+# The numpy array containing the walktimes between pubs
+# Use walktimes[current_pub,destination_pub] to find the number
+walktimes = np.loadtxt("./walktimes.csv",dtype=int,delimiter=",")
 
 class Agent:
     def __init__(self, kind, agent_id, section, a, b, c, d, arrival_time, leave_time, staying_time, position):
