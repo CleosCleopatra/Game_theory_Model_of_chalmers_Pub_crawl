@@ -8,9 +8,9 @@ import math
 states_lst = ["not arrived","without pub","walking","in queue","in pub"]
 
 
-agent_types = {"type 1": {"a_average": 0.2, "a_std": 0.04, "b_average": 0.8, "b_std": 0.05, "c_average": 7, "c_std": 1, "d_average": 5, "d_std": 1, "arrival_average": 50, "arrival_std": 50, "leaves_average": 60 * 5, "leaves_std": 120, "stay_average": 120, "stay_std": 30, "share": 0.25},
-               "type 2": {"a_average": 0.9, "a_std": 0.05, "b_average": 0.1, "b_std": 0.05, "c_average": 4, "c_std": 1, "d_average": 40, "d_std": 8, "arrival_average": 15, "arrival_std": 10, "leaves_average": 60 * 8, "leaves_std": 60, "stay_average": 40, "stay_std": 10, "share": 0.50},
-               "type 3": {"a_average": 0.9, "a_std": 0.05, "b_average": 0.1, "b_std": 0.05, "c_average": 9, "c_std": 0.5, "d_average": 80, "d_std": 10, "arrival_average": 45, "arrival_std": 25, "leaves_average": 60 * 6, "leaves_std": 60, "stay_average": 360, "stay_std": 20, "share": 0.25}}
+agent_types = {"type 1": {"a_average": 0.2, "a_std": 0.04, "b_average": 0.8, "b_std": 0.05, "c_average": 7, "c_std": 1, "d_average": 1, "d_std": 1, "arrival_average": 50, "arrival_std": 50, "leaves_average": 60 * 5, "leaves_std": 120, "stay_average": 120, "stay_std": 30, "share": 0.25},
+               "type 2": {"a_average": 0.9, "a_std": 0.05, "b_average": 0.1, "b_std": 0.05, "c_average": 4, "c_std": 1, "d_average": 2, "d_std": 8, "arrival_average": 15, "arrival_std": 10, "leaves_average": 60 * 8, "leaves_std": 60, "stay_average": 40, "stay_std": 10, "share": 0.50},
+               "type 3": {"a_average": 0.9, "a_std": 0.05, "b_average": 0.1, "b_std": 0.05, "c_average": 9, "c_std": 0.5, "d_average": 3, "d_std": 10, "arrival_average": 45, "arrival_std": 25, "leaves_average": 60 * 6, "leaves_std": 60, "stay_average": 360, "stay_std": 20, "share": 0.25}}
 
 
 pubs = {
@@ -69,7 +69,7 @@ class Agent:
         self.b = random.gauss(mu = agent_dict[agent_type]["b_average"], sigma = agent_dict[agent_type]["b_std"])
         self.c = random.gauss(mu = agent_dict[agent_type]["c_average"], sigma = agent_dict[agent_type]["c_std"])
         self.d = random.gauss(mu = agent_dict[agent_type]["d_average"], sigma = agent_dict[agent_type]["d_std"])
-        self.arrival_time = min(max(0, int(random.gauss(mu = agent_dict[agent_type]["arrival_average"], sigma = agent_dict[agent_type]["arrival_std"]))), finish_time-1)
+        self.arrival_time = min(max(0, int(random.gauss(mu = agent_dict[agent_type]["arrival_average"], sigma = agent_dict[agent_type]["arrival_std"]))), finish_time-2)
         self.leave_time = min(max(self.arrival_time, random.gauss(mu = agent_dict[agent_type]["leaves_average"], sigma = agent_dict[agent_type]["leaves_std"])), finish_time-1)
         self.staying_time_std = agent_dict[agent_type]["stay_average"]
         self.staying_time_avg = agent_dict[agent_type]["stay_std"]
@@ -80,7 +80,8 @@ class Agent:
 
     def decide_which_pub(self, pubs):
         score_list = []
-        for pub in pubs: 
+        for pub in pubs:
+            print(f"Here pub is {pub}") 
             score = self.score_pub(pub)
             score_list.append(score)
 
@@ -92,7 +93,10 @@ class Agent:
                 pub_before = True
         return pub_chosen
 
-    def let_into_pub(self, pub_arriving_at):
+    def let_into_pub(self, pub_arriving_at, model):
+        model.remove_from_moving(self)
+        if pub_arriving_at is None:
+            print("1")
         self.update_state(4, pub_arriving_at)
         self.generate_leaving_pub_time(pub_arriving_at)
 
@@ -100,7 +104,10 @@ class Agent:
         return self.leave_time == time_stamp
     
     def score_pub(self, pub):
-        popularity_score = pub.get_popularity()
+        try:
+            popularity_score = pub.get_popularity()
+        except: 
+            print(f"pub is {pub}")
         walking_score = pub.get_distance(self.position) / self.max_walking_dist
         section = pub.get_section()
         section_matches = 0
@@ -116,9 +123,17 @@ class Agent:
     def get_arrival_time(self, time_stamp):
         return self.arrival_time == time_stamp
 
+    def get_state(self):
+        print(f"self position {self.position}")
+        return self.state, self.position
+    
     def update_state(self, state_to, pub):
         self.state = state_to
+        if pub is None:
+            print(f"pub is here none, state is {state_to}")
         if state_to != 0 and state_to != 1:
+            if pub is None:
+                print(f"Pub is none for some reason, state to is {state_to}")
             self.position = pub
 
     def if_arrive_at_pub(self, time_stamp):
@@ -133,21 +148,27 @@ class Agent:
         Decides when to leave the pub we have just entered
         """
     def stay_in_queue(self, pub, queue_length):
-        score_pub = self.score_pub(pub)
-        waiting_time = (pub.get_staying() * queue_length * 100) / (pub.get_capacity() * max(0.01, score_pub))
+        print(f"and here is it {pub}")
+        score = self.score_pub(pub)
+        waiting_time = (pub.get_staying() * queue_length * 100) / (pub.get_capacity() * max(0.01, score))
         if waiting_time < self.d:
-            pub.agent_enter_queue(self)
+            pub.add_agent_to_queue(self)
+            if pub is None:
+                print("2")
             self.update_state(3, pub)
 
 
         """
         Decides whether to enter the queue at a pub we have just arrived at
         """
-    def deciding_and_starting_walking(self, pubs, time_stamp):
+    def deciding_and_starting_walking(self, pubs, time_stamp, model):
         which_pub = self.decide_which_pub(pubs)
         distance_to_pub = self.position.get_distance(which_pub)
         self.arrival_time = time_stamp + distance_to_pub
+        if which_pub is None:
+            print("3")
         self.update_state(2, which_pub)
+        return which_pub
         """
         Decides what pub to move to and starts walking
         """
@@ -159,7 +180,7 @@ class Model:
         Here we do all initalisations, both for the model
         as a whole an for the individual agents
         """
-
+        self.agents_at_pub_crawl = []
         self.num_pubs = len(pubs)
         self.agents = [] #List of all agents
         self.agents_not_arrived = []
@@ -172,13 +193,16 @@ class Model:
         self.walktimes = walktimes
         self.pubs_dict = pubs
         self.pubs = []
-        self.agents_at_pub_crawl = []
 
         self.create_pubs()
         self.create_agents(num_agents, section_fractions, agent_types, walktimes, self.pubs, rng)
         self.create_our_agent()
 
         print("initalisation done")
+
+    def add_to_moving(self, agent):
+        self.agents_moving.append(agent)
+
 
     def create_our_agent(self):
         """
@@ -254,12 +278,14 @@ class Model:
 
     def add_agent_to_without_pub(self, id):
         self.agents_without_pub.append(id)
+        print("4")
         id.update_state(1, None)
 
-    def remove_agent_to_without_pub(self, id, state_to):
-        print(id)
+    def remove_agent_from_without_pub(self, id, state_to, pub_to):
         self.agents_without_pub.remove(id)
-        id.update_state(state_to, None)
+        if pub_to is None:
+            print(f"5 and state to is {state_to}")
+        id.update_state(state_to, pub_to)
 
     def remove_from_moving_list(self, id):
             self.agents_moving.remove(id)
@@ -290,18 +316,22 @@ class Model:
                     self.add_agent_to_without_pub(people)
 
     def agents_leave_pubcrawl(self):
+        
         for agent in self.agents_at_pub_crawl:
-            if agent.get_leaving_time:
+            if agent.get_leaving_time(self.time):
                 self.agents_at_pub_crawl.remove(agent)
                 state, pub = agent.get_state()
+                print("6")
                 agent.update_state(0, None)
-                self.agents_at_pub_crawl.remove(agent)
+                print(f"time now is {self.time}")
                 if state == 1:
                     self.agents_without_pub.remove(agent)
                 elif state == 2:
                     self.agents_moving.remove(agent)
                 elif state == 3:
-                    pub.
+                    pub.remove_from_queue(agent)
+                else: 
+                    pub.remove_agent(agent)
 
 
     def pubs_close(self):
@@ -310,7 +340,7 @@ class Model:
             if if_closing:
                 people_in_pub_and_queue = pub.close()
                 for people in people_in_pub_and_queue:
-                    self.remove_agent_to_without_pub(people, 1)
+                    self.add_agent_to_without_pub(people, 1, None)
 
     def agents_arrive_at_pubcrawl(self):
         print(f"Len not arrived = {len(self.agents_not_arrived)}")
@@ -335,8 +365,8 @@ class Model:
         for agent in self.agents_moving:
             if_arriving_at_pub = agent.if_arrive_at_pub(self.time)
             if if_arriving_at_pub:
-                pub_arriving_at = agent.get_pub_heading_to()
-                id_pub_arriving_at = self.dict_pub_to_id[pub_arriving_at]
+                _, pub_arriving_at = agent.get_state()
+                id_pub_arriving_at = pub.get_index()
                 num_empty = empty_list[id_pub_arriving_at]
                 if num_empty > 0:
                     pub_arriving_at.add_agent_to_inside(agent)
@@ -344,12 +374,15 @@ class Model:
                     agent.let_into_pub(4, pub_arriving_at)
 
                 else:
+                    print(f"I am sending {id_pub_arriving_at}")
                     if_stay_in_queue = agent.stay_in_queue(pub_arriving_at, queue_list[id_pub_arriving_at])
                     if if_stay_in_queue:
+                        if pub_arriving_at is None:
+                            print("7")
                         agent.update_state(3, pub_arriving_at)
                         pub_arriving_at.add_agent_to_queue(agent)
                         self.remove_from_moving_list(agent)
-                        self.remove_agent_to_without_pub(agent)
+                        self.remove_agent_from_without_pub(agent)
 
     def queue_moves(self):
         for pub in self.pubs:
@@ -369,7 +402,11 @@ class Model:
 
     def agents_choosing(self, rng):
         for agent in self.agents_without_pub:
-            agent.deciding_and_starting_walking(self.pubs, self.time)
+            pub_walking_towards = agent.deciding_and_starting_walking(self.pubs, self.time, self)
+            self.add_to_moving(agent)
+            if pub_walking_towards is None:
+                print(f"pub walking roward is {pub_walking_towards}")
+            self.remove_agent_from_without_pub(agent, 2, pub_walking_towards)
             """
             remove them from moving list and add them to without list, change their state
             """
@@ -385,13 +422,13 @@ class Model:
         """
 
     def run(self, rng):
-        test_run_still = True #delete
+        #test_run_still = True #delete
         agents_without_pub_list = []
-        while self.time < self.finish_time and test_run_still:
+        while self.time < self.finish_time: #and test_run_still:
             self.step(rng)
-            if len(self.agents_without_pub) == 0:
-                test_run_still = False
-            print(f"time is {self.time}, len of agents without position {len(self.agents_without_pub)}")
+            #if len(self.agents_without_pub) == 0:
+            #    test_run_still = False
+            print(f"time is {self.time}, len of agents without pub {len(self.agents_without_pub)}")
             self.time += 1
             agents_without_pub_list.append(len(self.agents_without_pub))
 

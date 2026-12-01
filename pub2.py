@@ -37,6 +37,15 @@ class Pub:
     ##
     def get_index(self):
         return self.id
+
+    def get_staying(self):
+        return self.staying_score
+
+    def get_capacity(self):
+        return self.capacity
+
+    def get_popularity(self):
+        return self.popularity
     ##
     def get_opening(self, time):
         """True in the time step in which the pub opens."""
