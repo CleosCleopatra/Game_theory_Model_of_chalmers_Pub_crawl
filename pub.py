@@ -28,7 +28,7 @@ class Pub:
         # Dynamic attributes
         self.is_open = False
         self.agents_inside = []
-        self.queue = deque()
+        self.queue = deque() #I dont think it has to be a deque since we are only ever adding people to the end of the queue and removing them from the start?
 
     # opening and closing 
 
