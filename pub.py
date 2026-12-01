@@ -136,7 +136,3 @@ class Pub:
         start = position.id if isinstance(position, Pub) else int(position)
         return int(self.walktimes[start, self.id])
 
-    def __repr__(self):
-        status = "open" if self.is_open else "closed"
-        return (f"Pub({self.name}, {status}, "
-                f"{len(self.agents_inside)}/{self.capacity} inside, queue {len(self.queue)})")
