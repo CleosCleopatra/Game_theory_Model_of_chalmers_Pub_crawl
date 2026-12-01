@@ -37,7 +37,7 @@ pubs = {
 walktimes = np.loadtxt("./walktimes.csv",dtype=int,delimiter=",")
 
 class Agent:
-    def __init__(self, kind, agent_id, section, a, b, c, d, arrival_time, leave_time, staying_time_avg, staying_time_std, position):
+    def __init__(self, kind, agent_id, section, a, b, c, d, arrival_time, leave_time, staying_time_avg, staying_time_std, position, max_walking_dist):
         self.agent_id = agent_id
         self.section = section
         self.pubs_list = np.zeros(len(pubs))
@@ -51,6 +51,8 @@ class Agent:
         self.leave_time = leave_time
         self.staying_time_avg = staying_time_avg
         self.staying_time_std = staying_time_std
+        self.leaving_pub_time = np.inf
+        self.max_walking_dist = max_walking_dist
 
         self.time_for_pub = None
         self.position = position
@@ -70,7 +72,7 @@ class Agent:
     
     def score_pub(self, pub):
         popularity_score = pub.get_popularity()
-        walking_score = pub.get_distance(self.position)
+        walking_score = pub.get_distance(self.position) / self.max_walking_dist
         section = pub.get_section()
         section_matches = 0
         if section == self.section:
@@ -94,11 +96,17 @@ class Agent:
         return self.arrival_time == time_stamp
 
     def generate_leaving_pub_time(self, arrival_time):
-        time_at_pub = 
+        time_at_pub = random.gauss(mu = self.staying_time_avg, sigma = self.staying_time_std)
+        leaving_time = arrival_time + time_at_pub
+        self.leaving_pub_time = leaving_time
+
         """
         Decides when to leave the pub we have just entered
         """
     def stay_in_queue(self, pub, queue_length):
+        score_pub = self.score_pub(pub)
+        waiting_time = (pub.get_staying() * queue_length) / pub.get_capacity()
+
         """
         Decides whether to enter the queue at a pub we have just arrived at
         """
