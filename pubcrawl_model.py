@@ -8,9 +8,9 @@ import math
 states_lst = ["not arrived","without pub","walking","in queue","in pub"]
 
 
-agent_types = {"type 1": {"a_average": 0.2, "a_std": 0.04, "b_average": 0.8, "b_std": 0.05, "c_average": 7, "c_std": 1, "d_average": 1, "d_std": 1, "arrival_average": 50, "arrival_std": 50, "leaves_average": 60 * 5, "leaves_std": 120, "stay_average": 120, "stay_std": 30, "share": 0.25},
-               "type 2": {"a_average": 0.9, "a_std": 0.05, "b_average": 0.1, "b_std": 0.05, "c_average": 4, "c_std": 1, "d_average": 2, "d_std": 8, "arrival_average": 15, "arrival_std": 10, "leaves_average": 60 * 8, "leaves_std": 60, "stay_average": 40, "stay_std": 10, "share": 0.50},
-               "type 3": {"a_average": 0.9, "a_std": 0.05, "b_average": 0.1, "b_std": 0.05, "c_average": 9, "c_std": 0.5, "d_average": 3, "d_std": 10, "arrival_average": 45, "arrival_std": 25, "leaves_average": 60 * 6, "leaves_std": 60, "stay_average": 360, "stay_std": 20, "share": 0.25}}
+agent_types = {"type 1": {"a_average": 5, "a_std": 1, "b_average": 20, "b_std": 5, "d_average": 1, "d_std": 1, "arrival_average": 50, "arrival_std": 50, "leaves_average": 60 * 5, "leaves_std": 120, "stay_average": 120, "stay_std": 30, "share": 0.25},
+               "type 2": {"a_average": 20, "a_std": 5, "b_average": 5, "b_std": 1, "d_average": 2, "d_std": 8, "arrival_average": 15, "arrival_std": 10, "leaves_average": 60 * 8, "leaves_std": 60, "stay_average": 40, "stay_std": 10, "share": 0.50},
+               "type 3": {"a_average": 10, "a_std": 2, "b_average": 10, "b_std": 2, "d_average": 3, "d_std": 10, "arrival_average": 45, "arrival_std": 25, "leaves_average": 60 * 6, "leaves_std": 60, "stay_average": 360, "stay_std": 20, "share": 0.25}}
 
 
 pubs = {
@@ -49,9 +49,8 @@ class Agent:
         self.section = None
         self.pubs_list = np.zeros(len(pubs))
         self.pubs_since_last = 0
-        self.a = 0
-        self.b = 0
-        self.c = 0
+        self.w_pop = 0
+        self.w_own = 0
         self.d = 0
         self.arrival_time = 0
         self.leave_time = 10 * 60
@@ -65,14 +64,14 @@ class Agent:
         self.state = 0 #0: has not arrived/ has left, 1: without pub, 2: walking, 3: in queue, 4: in pub
 
     def set_values(self, agent_type, agent_dict, finish_time):
-        self.a = random.gauss(mu = agent_dict[agent_type]["a_average"], sigma = agent_dict[agent_type]["a_std"])
-        self.b = random.gauss(mu = agent_dict[agent_type]["b_average"], sigma = agent_dict[agent_type]["b_std"])
-        self.c = random.gauss(mu = agent_dict[agent_type]["c_average"], sigma = agent_dict[agent_type]["c_std"])
+        self.pop = random.gauss(mu = agent_dict[agent_type]["a_average"], sigma = agent_dict[agent_type]["a_std"])
+        self.own = random.gauss(mu = agent_dict[agent_type]["b_average"], sigma = agent_dict[agent_type]["b_std"])
+
         self.d = random.gauss(mu = agent_dict[agent_type]["d_average"], sigma = agent_dict[agent_type]["d_std"])
         self.arrival_time = min(max(0, int(random.gauss(mu = agent_dict[agent_type]["arrival_average"], sigma = agent_dict[agent_type]["arrival_std"]))), finish_time-2)
-        self.leave_time = min(max(self.arrival_time, random.gauss(mu = agent_dict[agent_type]["leaves_average"], sigma = agent_dict[agent_type]["leaves_std"])), finish_time-1)
-        self.staying_time_std = agent_dict[agent_type]["stay_average"]
-        self.staying_time_avg = agent_dict[agent_type]["stay_std"]
+        self.leave_time = min(max(self.arrival_time, int(random.gauss(mu = agent_dict[agent_type]["leaves_average"], sigma = agent_dict[agent_type]["leaves_std"]))), finish_time-1)
+        self.staying_time_std = int(agent_dict[agent_type]["stay_average"])
+        self.staying_time_avg = int(agent_dict[agent_type]["stay_std"])
 
     def set_section(self, section):
         self.section = section
@@ -80,14 +79,22 @@ class Agent:
 
     def decide_which_pub(self, pubs):
         score_list = []
+        top_part_softmax = []
+        sum_softmax = 0
         for pub in pubs:
             print(f"Here pub is {pub}") 
             score = self.score_pub(pub)
             score_list.append(score)
+            top = np.exp(score / self.randomness)
+            top_part_softmax.append(top)
+            sum_softmax += top
+
+        softmax = [top / (sum_softmax - top) for top in top_part_softmax]
 
         pub_before = False
         while not pub_before:
-            pub_chosen = random.choices(pubs, weights=score_list)[0]
+
+            pub_chosen = random.choices(pubs, weights=softmax)[0]
             pub_id = pub_chosen.get_index()
             if self.pubs_list[pub_id] != 1:
                 pub_before = True
@@ -108,17 +115,20 @@ class Agent:
             popularity_score = pub.get_popularity()
         except: 
             print(f"pub is {pub}")
-        walking_score = pub.get_distance(self.position) / self.max_walking_dist
+        walking_distance = pub.get_distance(self.position)
         section = pub.get_section()
         section_matches = 0
         if section == self.section:
             section_matches = 1
-        score = max(0, popularity_score * self.a - walking_score * self.b + section_matches * self.c)
+        score = max(0, self.w_pop * popularity_score + self.w_own * section_matches - walking_distance)
 
         return score
 
     def set_position():
         """"""
+
+    def get_leaving_pub(self, time_stamp):
+        return time_stamp >= self.leaving_pub_time
 
     def get_arrival_time(self, time_stamp):
         return self.arrival_time == time_stamp
@@ -150,7 +160,9 @@ class Agent:
     def stay_in_queue(self, pub, queue_length):
         print(f"and here is it {pub}")
         score = self.score_pub(pub)
-        waiting_time = (pub.get_staying() * queue_length * 100) / (pub.get_capacity() * max(0.01, score))
+        staying_val = MIN_STAYING_TIME + STAYING_RANGE * pub.get_staying()
+        waiting_time = (queue_length +1) * (staying_val/ pub.get_capacity)
+        
         if waiting_time < self.d:
             pub.add_agent_to_queue(self)
             if pub is None:
@@ -311,7 +323,7 @@ class Model:
         for pub in self.pubs:
             people_inside = pub.whose_inside()
             for people in people_inside:
-                if_leaving = people.get_leaving_time(self.time)
+                if_leaving = people.get_leaving_pub(self.time)
                 if if_leaving:
                     self.add_agent_to_without_pub(people)
 
@@ -366,7 +378,7 @@ class Model:
             if_arriving_at_pub = agent.if_arrive_at_pub(self.time)
             if if_arriving_at_pub:
                 _, pub_arriving_at = agent.get_state()
-                id_pub_arriving_at = pub.get_index()
+                id_pub_arriving_at = pub_arriving_at.get_index()
                 num_empty = empty_list[id_pub_arriving_at]
                 if num_empty > 0:
                     pub_arriving_at.add_agent_to_inside(agent)
@@ -441,8 +453,7 @@ import matplotlib.pyplot as plt
 if __name__ == "__main__":
     #for strategies in strategies_list:
     for rep in range(1):
-        rng = np.random.default_rng(seed = 42)
-        random.seed = 42
+        rng = np.random.default_rng(seed = 42 + rep)
         num_agents = 2000
         data = Model(1, 10*60, num_agents, sections, agent_types, walktimes, pubs, rng).run(rng)
         plt.plot(data)
