@@ -150,14 +150,18 @@ class Agent:
         return self.arrival_time == time_stamp
 
     def generate_leaving_pub_time(self, arrival_time):
+        """
+        Decides when to leave the pub we have just entered
+        """
         time_at_pub = random.gauss(mu = self.staying_time_avg, sigma = self.staying_time_std)
         leaving_time = arrival_time + time_at_pub
         self.leaving_pub_time = leaving_time
 
-        """
-        Decides when to leave the pub we have just entered
-        """
+        
     def stay_in_queue(self, pub, queue_length):
+        """
+        Decides whether to enter the queue at a pub we have just arrived at
+        """
         print(f"and here is it {pub}")
         score = self.score_pub(pub)
         staying_val = MIN_STAYING_TIME + STAYING_RANGE * pub.get_staying()
@@ -170,10 +174,11 @@ class Agent:
             self.update_state(3, pub)
 
 
-        """
-        Decides whether to enter the queue at a pub we have just arrived at
-        """
+        
     def deciding_and_starting_walking(self, pubs, time_stamp, model):
+        """
+        Decides what pub to move to and starts walking
+        """
         which_pub = self.decide_which_pub(pubs)
         distance_to_pub = self.position.get_distance(which_pub)
         self.arrival_time = time_stamp + distance_to_pub
@@ -181,9 +186,7 @@ class Agent:
             print("3")
         self.update_state(2, which_pub)
         return which_pub
-        """
-        Decides what pub to move to and starts walking
-        """
+        
 
 
 class Model:
@@ -230,6 +233,9 @@ class Model:
         return max(walk_list)
 
     def create_agents(self, num_agents, section_fractions, agent_types, walktimes, pubs, rng):
+        """initalise all agents and add them 
+        to the list of agents
+        """
         max_walking_dist = self.calc_max_walking_dist(walktimes)
         for i in range(num_agents):      
             agent = Agent(i, max_walking_dist, pubs)
@@ -272,20 +278,19 @@ class Model:
 
 
         print("agents created")
-        """initalise all agents and add them 
-        to the list of agents
-        """
+        
     def create_pubs(self):
+        """
+        Initalises all pubs and add them to the 
+        list of pubs
+        """
         for pub in self.pubs_dict.keys():
             pub_initalised = Pub(pub, self.pubs_dict[pub], walktimes)
             self.pubs.append(pub_initalised)
 
 
         print("pubs created")
-        """
-        Initalises all pubs and add them to the 
-        list of pubs
-        """
+        
 
 
     def add_agent_to_without_pub(self, id):
@@ -413,15 +418,16 @@ class Model:
         """
 
     def agents_choosing(self, rng):
+        """
+        remove them from moving list and add them to without list, change their state
+        """
         for agent in self.agents_without_pub:
             pub_walking_towards = agent.deciding_and_starting_walking(self.pubs, self.time, self)
             self.add_to_moving(agent)
             if pub_walking_towards is None:
                 print(f"pub walking roward is {pub_walking_towards}")
             self.remove_agent_from_without_pub(agent, 2, pub_walking_towards)
-            """
-            remove them from moving list and add them to without list, change their state
-            """
+            
              
 
 
@@ -434,6 +440,9 @@ class Model:
         """
 
     def run(self, rng):
+        """
+        runs the code
+        """
         #test_run_still = True #delete
         agents_without_pub_list = []
         while self.time < self.finish_time: #and test_run_still:
@@ -445,9 +454,7 @@ class Model:
             agents_without_pub_list.append(len(self.agents_without_pub))
 
         return agents_without_pub_list
-        """
-        runs the code
-        """
+        
 
 import matplotlib.pyplot as plt
 if __name__ == "__main__":
