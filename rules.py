@@ -29,4 +29,4 @@ class Rules():
         ...
 
 if __name__=='__main__':
-    print(Rules('banan', 5).find_rules())
+    print(Rules('banan', 5).get_rules())
