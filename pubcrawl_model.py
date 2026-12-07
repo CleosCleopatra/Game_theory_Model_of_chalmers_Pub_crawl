@@ -4,6 +4,8 @@ from pub2 import *
 from agent import *
 import random
 import math
+import matplotlib.pyplot as plt
+
 
 # Definitions of indeces, based on the state variable in Agent class:
 states_lst = ["not arrived","without pub","walking","in queue","in pub"]
@@ -82,6 +84,9 @@ class Model:
         Testing our agent
         """
     def calc_max_walking_dist(self, walktimes):
+        # New way to get the maximum walktime which is a lot quicker:
+        return(max(walktimes))
+    
         walk_list = []
         for pub_a in self.pubs:
             for pub_b in self.pubs:
@@ -296,7 +301,6 @@ class Model:
     
         
 
-import matplotlib.pyplot as plt
 if __name__ == "__main__":
     #for strategies in strategies_list:
     for rep in range(1):
