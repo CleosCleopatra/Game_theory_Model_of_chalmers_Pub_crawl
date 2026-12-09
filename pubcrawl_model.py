@@ -1,8 +1,11 @@
 import numpy as np
 from optimal_agent import *
 from pub2 import *
+from agent import *
 import random
 import math
+import matplotlib.pyplot as plt
+
 
 # Definitions of indeces, based on the state variable in Agent class:
 states_lst = ["not arrived","without pub","walking","in queue","in pub"]
@@ -511,7 +514,9 @@ class Model:
         return self.agents_in_pubs, self.track_state, self.track_pub, self.state_log, self.pub_log, self.waits
 ############################## Plotting ##############################
 
-import matplotlib.pyplot as plt
+    
+        
+
 if __name__ == "__main__":
     N_RUNS = 1                       # the pub graphs average over this many nights
     data_runs, wait_runs = [], []

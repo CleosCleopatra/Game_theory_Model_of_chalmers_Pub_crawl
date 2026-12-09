@@ -9,7 +9,7 @@ class Rules():
         self.priority_list = []
         self.max_rules = max_rules
 
-    def find_rules(self):
+    def get_rules(self):
         '''Finds methods starting with 'rule_' in the class and returns their names in a list.'''
         class_type = type(self)
         return [method for method in dir(class_type) if callable(getattr(class_type, method)) and method.startswith('rule_')]
@@ -23,14 +23,10 @@ class Rules():
         '''Fills the priority list with randomly selected rules.'''
         ...
 
-    def get_rules():
-        '''Identifies the available rules and returns their function names in a list.'''
-        ...
-
     def rule_XX():
         ...
     def rule_XY():
         ...
 
 if __name__=='__main__':
-    print(Rules('banan', 5).find_rules())
+    print(Rules('banan', 5).get_rules())
