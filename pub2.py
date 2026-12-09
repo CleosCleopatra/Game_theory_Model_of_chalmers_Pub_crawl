@@ -25,6 +25,10 @@ class Pub:
         self.staying_score = pub_data["staying"]
         self.walktimes = walktimes
 
+        ###
+        self.walking_towards = 0
+        ###
+
         # Dynamic attributes
         self.is_open = False
         self.agents_inside = []
@@ -46,6 +50,15 @@ class Pub:
 
     def get_popularity(self):
         return self.popularity
+
+    def get_walking_towards(self):
+        return self.walking_towards
+
+    def update_walking_towards(self, num):
+        self.walking_towards += num
+
+    def get_name(self):
+        return self.name
     ##
     def get_opening(self, time):
         """True in the time step in which the pub opens."""
@@ -59,7 +72,8 @@ class Pub:
         """Open the pub (starts empty)."""
         self.is_open = True
         self.agents_inside = []
-        self.queue = deque()
+        #self.queue = deque()
+        self.queue = []
 
     def close(self):
         """
@@ -111,7 +125,7 @@ class Pub:
         """
         admitted = []
         while self.queue and self.get_num_empty_spots() > 0:
-            agent = self.queue.popleft()
+            agent = self.queue.pop(0)
             self.agents_inside.append(agent)
             admitted.append(agent)
         return admitted
