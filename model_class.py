@@ -53,7 +53,7 @@ class Model:
         to the list of agents
         """
         for i in range(num_agents):      
-            agent = Agent(i, MAX_WALKING_DIST, pubs)
+            agent = General_agent(i, MAX_WALKING_DIST, pubs)
             self.agents.append(agent)
 
         agents_without_section = self.agents.copy()
