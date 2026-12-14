@@ -42,6 +42,11 @@ class Pub:
     def get_index(self):
         return self.id
 
+    def get_is_pub_open(self, time_step):
+        if time_step <= self.closing_time and time_step >= self.opening_time:
+            return True
+        return False
+
     def get_staying(self):
         return self.staying_score
 

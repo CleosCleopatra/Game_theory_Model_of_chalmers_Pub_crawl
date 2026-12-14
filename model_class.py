@@ -6,7 +6,8 @@ import math
 # Use walktimes[current_pub,destination_pub] to find the number
 walktimes = np.loadtxt("./walktimes.csv",dtype=int,delimiter=",")
 MAX_WALKING_DIST  = 30
-NUM_AGENTS = 340
+NUM_AGENTS = 340 #340
+FRACTION_PAR_GOERS = 0.1
 
 class Model:
     def __init__(self, our_agents_strategy, finish_time, num_agents, section_fractions, agent_types, walktimes, pubs, rng):
@@ -37,7 +38,7 @@ class Model:
         self.walktimes = walktimes
 
         self.create_pubs()
-        self.create_agents(num_agents, section_fractions, agent_types, walktimes, self.pubs, rng)
+        self.create_agents(FRACTION_PAR_GOERS, num_agents, section_fractions, agent_types, walktimes, self.pubs, rng)
         self.create_our_agent()
 
         print("initalisation done")
@@ -48,48 +49,67 @@ class Model:
         Creating our agent
         """
 
-    def create_agents(self, num_agents, section_fractions, agent_types, walktimes, pubs, rng):
-        """initalise all agents and add them 
-        to the list of agents
-        """
-        for i in range(num_agents):      
+    def create_passive_agents(self, num_passive_agents, section_fractions, subagent_types, walktimes, pubs, rng):
+        for i in range(num_passive_agents):      
             agent = General_agent(i, MAX_WALKING_DIST, pubs)
             self.agents.append(agent)
-
+        
         agents_without_section = self.agents.copy()
-        self.agents_not_arrived = self.agents.copy()
-
+        
         last_section = list(section_fractions.keys())[-1]
-        last_type = list(agent_types.keys())[-1]
-
+        last_type = list(subagent_types.keys())[-1]
+        
         for section in section_fractions.keys():
             section_fraction = section_fractions[section]
             if section == last_section:
                 students_from_section =agents_without_section
             else:
-                section_tot_numb = math.floor(section_fraction * num_agents)
+                section_tot_numb = math.floor(section_fraction * num_passive_agents)
                 students_from_section = random.sample(agents_without_section, section_tot_numb)
-
+        
             for student in list(students_from_section):
                 agents_without_section.remove(student)
                 student.set_section(section)
-
+        
         agents_without_type = self.agents.copy()
-        for agent_type in agent_types.keys():
-            agent_fraction = agent_types[agent_type]["share"]
+        for agent_type in subagent_types.keys():
+            agent_fraction = subagent_types[agent_type]["share"]
             if agent_type == last_type:
                 students_of_agent_type = agents_without_type
             else:
-                agent_tot_num = math.floor(agent_fraction * num_agents)
-                print(f"Fraction: {agent_fraction}, num_agents: {num_agents}, agent_tot_num: {agent_tot_num}")
+                agent_tot_num = math.floor(agent_fraction * num_passive_agents)
                 students_of_agent_type = random.sample(agents_without_type, agent_tot_num)
-
+        
             for student in list(students_of_agent_type):
                 agents_without_type.remove(student)
-                student.set_values(agent_type, agent_types, self.finish_time)
+                student.set_values(agent_type, subagent_types, self.finish_time)
+
+        
 
 
-        self.to_track = self.agents[0]
+    def create_active_agents(self, num_active, pubs, last_id):
+
+        range_to = last_id + num_active 
+
+        for i in range(last_id, range_to):     
+            agent = Par_agents(i, MAX_WALKING_DIST, pubs)
+            self.agents.append(agent)
+
+
+
+    def create_agents(self, fraction_par_goers, num_agents, section_fractions, agent_types, walktimes, pubs, rng):
+        """initalise all agents and add them 
+        to the list of agents
+        """
+        num_passive_agents = int(num_agents * (1 - fraction_par_goers))
+        num_active_agents = num_agents - num_passive_agents
+
+        self.create_passive_agents(num_passive_agents, section_fractions, agent_types, walktimes, pubs, rng)
+        self.create_active_agents(num_active_agents, pubs, num_passive_agents)
+
+        self.agents_not_arrived = self.agents.copy()
+        
+        self.to_track = self.agents[-1]
         self.to_track.tracking_init(True)
 
         print("agents created")
@@ -124,8 +144,8 @@ class Model:
         self.pubs_open()
         self.agents_choosing(rng)
         self.our_agents_choosing()
-        self.queue_moves()               # free spots go to the queue first...
-        self.agents_arrive_at_pub(rng)   # ...so newcomers can't walk past it
+        self.queue_moves()               # free spots go to the queue first
+        self.agents_arrive_at_pub(rng)   # so newcomers can't walk past it
         for pub in self.pubs:
             name = pub.get_name()
             num_queueing = pub.get_queue()
@@ -197,10 +217,10 @@ class Model:
                         self.agents_inside_pubs.remove(people)
 
     def agents_arrive_at_pubcrawl(self):
-
         for agent in list(self.agents_not_arrived): 
             
             arriving = agent.get_arrival_time(self.time)
+
             if arriving:
                 self.moving_people_between(agent, self.agents_not_arrived, self.agents_at_pub_crawl, 1, None)
                 self.agents_without_pub.append(agent)
@@ -227,7 +247,7 @@ class Model:
                     # Enter: the pub must know about the agent, and the agent needs a leaving time
                     self.waits.append((id_pub_arriving_at, self.time, 0))
                     pub_arriving_at.add_agent_to_inside(agent)
-                    agent.let_into_pub(pub_arriving_at, self.time)
+                    agent.arrive_at_pub(pub_arriving_at, self.time)
                     self.agents_inside_pubs.append(agent)
                     empty_list[id_pub_arriving_at] -= 1
 
@@ -250,7 +270,7 @@ class Model:
             for agent in list(let_inside): 
                 self.agents_in_queue.remove(agent)
                 self.agents_inside_pubs.append(agent)
-                agent.let_into_pub(pub, self.time)
+                agent.arrive_at_pub(pub, self.time)
                 self.waits.append((pub.get_index(), self.time, self.time - agent.queue_start))
 
     def pubs_open(self):
@@ -269,9 +289,12 @@ class Model:
         remove them from moving list and add them to without list, change their state
         """
         for agent in list(self.agents_without_pub):
-            pub_walking_towards = agent.deciding_and_starting_walking(self.pubs_opened, self.time, self)
+            pub_walking_towards = agent.deciding_and_starting_walking(self.pubs, self.pubs_opened, self.time, self)
             if pub_walking_towards is None:
                 continue  # no open, unvisited pub right now: wait
+            if not isinstance(pub_walking_towards, Pub):
+                print(f"Here the pub is {pub_walking_towards}")
+                return False
 
             self.moving_people_between(agent, self.agents_without_pub, self.agents_moving, 2, pub_walking_towards)
             pub_walking_towards.update_walking_towards(1)
@@ -312,12 +335,15 @@ class Model:
             num_agents_combined = len(self.agents_at_pub_crawl) + len(self.agents_not_arrived) + len(self.agents_who_have_left)
             num_agents_at_pubcrawl = len(self.agents_without_pub) + len(self.agents_moving) + len(self.agents_in_queue) + len(self.agents_inside_pubs)
 
+            """
             if num_agents_list != NUM_AGENTS:
                 print("Wrong num of agents")
             if NUM_AGENTS != num_agents_combined:
                 print("Wrong num agents combined")
             if num_agents_at_pubcrawl != len(self.agents_at_pub_crawl):
                 print(f"agents without pub: {len(self.agents_without_pub)}, agents_moving: {len(self.agents_moving)}, agents in queue: {len(self.agents_in_queue)}, in pubs {len(self.agents_inside_pubs)}, at pub crawl: {len(self.agents_at_pub_crawl)}")
+            """
             self.time += 1
+
 
         return self.agents_in_pubs, self.track_state, self.track_pub, self.state_log, self.pub_log, self.waits

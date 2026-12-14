@@ -4,11 +4,15 @@ import random
 import matplotlib.pyplot as plt
 from model_class import *
 
+
 # Definitions of indeces, based on the state variable in Agent class:
+
 states_lst = ["not arrived","without pub","walking","in queue","in pub"]
 
 
+
 agent_types = {"First timers": {"pop_average": 6, "pop_std": 1, "own_average": 13, "own_std": 5, "d_average": 15, "d_std": 8, "arrival_average": 90, "arrival_std": 25, "leaves_average": 330, "leaves_std": 90, "stay_average": 100, "stay_std": 30, "share": 0.23},
+
                "Popular": {"pop_average": 17, "pop_std": 5, "own_average": 6, "own_std": 1, "d_average": 75, "d_std": 10, "arrival_average": 0, "arrival_std": 20, "leaves_average": 475, "leaves_std": 60, "stay_average": 65, "stay_std": 10, "share": 0.30},
                "Loyalists": {"pop_average": 6, "pop_std": 2, "own_average": 31, "own_std": 5, "d_average": 30, "d_std": 15, "arrival_average": 30, "arrival_std": 15, "leaves_average": 540, "leaves_std": 60, "stay_average": 140, "stay_std": 15, "share": 0.14},
                "Balanced": {"pop_average": 16, "pop_std": 4, "own_average": 13, "own_std": 4, "d_average": 20, "d_std": 15, "arrival_average": 60, "arrival_std": 10, "leaves_average": 490, "leaves_std": 90, "stay_average": 35, "stay_std": 20, "share": 0.34}}
@@ -39,7 +43,10 @@ pubs = {
 
 sections = {"A": 0.052, "V": 0.087, "F": 0.079, "H": 0.083, "I": 0.052, "KfKb": 0.028,
  "E": 0.060, "IT": 0.048, "K": 0.028, "M": 0.097, "D": 0.062, "Z": 0.052,
+
  "TD": 0.030, "GS": 0.024, "Other": 0.217}
+
+
 
 
      
@@ -47,13 +54,18 @@ sections = {"A": 0.052, "V": 0.087, "F": 0.079, "H": 0.083, "I": 0.052, "KfKb": 
 if __name__ == "__main__":
     N_RUNS = 1                       # the pub graphs average over this many nights
     data_runs, wait_runs = [], []
+    
     #for strategies in strategies_list:
     for rep in range(N_RUNS):
         random.seed(42 + rep)         # the model draws from `random`, so seed it for repeatable runs
+
+
         rng = np.random.default_rng(seed = 42 + rep)
+
         model = Model(1, 10*60, NUM_AGENTS, sections, agent_types, walktimes, pubs, rng)
         data, ind_state, ind_pubs, state_log, pub_log, wait_log = model.run(rng)
         data_runs.append(data)
+
         wait_runs.append(wait_log)
         first_model, first_state_log, first_pub_log = model, state_log, pub_log
 

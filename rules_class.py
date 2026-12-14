@@ -1,0 +1,94 @@
+import random
+class Rules():
+    '''The class defines a set of rules and the priority order in which they are followed. The naming of rules shall follow the format "rule_" + "name of rule".'''
+    def __init__(self, actions, max_rules):
+        '''Initializes the class with a list of actions and a maximum number of rules.'''
+        self.available_actions = actions
+        self.priority_list = []
+        self.max_rules = max_rules
+
+    def get_rules(self):
+        '''Finds methods starting with 'rule_' in the class and returns their names in a list.'''
+        class_type = type(self)
+        return [method for method in dir(class_type) if callable(getattr(class_type, method)) and method.startswith('rule_')]
+
+
+    def set_priority():
+        '''Determines the order of rules in the priority list.'''
+        ...
+
+    def randomize_rules(self):
+        '''Fills the priority list with randomly selected rules.'''
+        ...
+
+        which_vers = random.randint(0, 4)
+
+        rule_versions = [[self.rule_start_at_lindholmen, self.rule_order_test], [self.rule_order_2],
+                         [self.rule_order_3], [self.rule_order_4], [self.rule_order_5]]
+
+        return rule_versions[which_vers]
+
+    def rule_XX():
+        ...
+    def rule_XY():
+        ...
+
+    def rule_order_2(self, agent, pubs): 
+        pubs_so_far = agent.get_pubs_so_far()
+        state = agent.get_state()
+    
+        order = [3,14,17,16,4,8,2,9,15,12,6,13,5,18,10,11,7,1,0]
+        if state[0] == 1 and 0<= len(pubs_so_far) < len(order):
+            return [pubs[order[len(pubs_so_far)]], self.rule_always_enter_queue]
+
+        print(f"2 false, state is {state[0]} and len is {len(pubs_so_far)}")
+        return False
+
+    def rule_order_3(self, agent, pubs): 
+            pubs_so_far = agent.get_pubs_so_far()
+            state = agent.get_state()
+            order = [3,14,16,6,2,17,18,11,10,12,13,5,8,15,4,7,9,0,1]
+            if state[0] == 1 and 0<= len(pubs_so_far) < len(order):
+                return [pubs[order[len(pubs_so_far)]], self.rule_always_enter_queue]
+            return False
+
+    def rule_order_4(self, agent, pubs): 
+        pubs_so_far = agent.get_pubs_so_far()
+        state = agent.get_state()
+        order = [3,17,16,14,4,5,8,2,13,15,12,18,11,6,10,7,1,0,9]
+        if state[0] == 1 and 0<= len(pubs_so_far) < len(order):
+            return [pubs[order[len(pubs_so_far)]], self.rule_always_enter_queue]
+        return False
+
+    def rule_order_5(self, agent, pubs): 
+        pubs_so_far = agent.get_pubs_so_far()
+        state = agent.get_state()
+        order = [3, 14, 2, 17, 5, 8, 12, 13, 15, 16, 18, 6, 10, 11, 7, 0, 1, 9]
+
+        if state[0] == 1 and 0<= len(pubs_so_far) < len(order):
+            return [pubs[order[len(pubs_so_far)]], self.rule_always_enter_queue]
+        return False
+
+        
+
+    def rule_start_at_lindholmen(self, agent, pubs):
+        pubs_so_far = agent.get_pubs_so_far()
+        state = agent.get_state()
+        #print(f"Len is {len(pubs_so_far)}, state is {state[0]}")
+        if len(pubs_so_far) == 0 and state[0] == 1:
+            print("got here")
+            return [pubs[3], self.rule_always_enter_queue] 
+        else: 
+            return False
+
+    def rule_always_enter_queue(self, agent, pubs):
+        return True #1 = enter queueu, 0 = do not enter queue
+
+    def rule_order_test(self, agent, pubs):
+        pubs_so_far = agent.get_pubs_so_far()
+        state = agent.get_state()
+        order = [17,14,16,2,4,8,5,13,15,11,18,7,6,10,12,0,1,9]
+        if state[0] == 1 and 1<= len(pubs_so_far) < len(order):
+            return [pubs[order[len(pubs_so_far) - 1]], self.rule_always_enter_queue]
+        print("Already ehre the fail starts")
+        return False
