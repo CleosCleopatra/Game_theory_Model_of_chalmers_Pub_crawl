@@ -36,6 +36,8 @@ class Rules():
     def rule_order_2(self, agent, pubs): 
         pubs_so_far = agent.get_pubs_so_far()
         state = agent.get_state()
+
+
     
         order = [3,14,17,16,4,8,2,9,15,12,6,13,5,18,10,11,7,1,0]
         if state[0] == 1 and 0<= len(pubs_so_far) < len(order):
@@ -63,7 +65,11 @@ class Rules():
     def rule_order_5(self, agent, pubs): 
         pubs_so_far = agent.get_pubs_so_far()
         state = agent.get_state()
-        order = [3, 14, 2, 17, 5, 8, 12, 13, 15, 16, 18, 6, 10, 11, 7, 0, 1, 9]
+        # Long-queue pubs right as they open (only Par agents wait outside a pub
+        # that is not open yet): Kajsabaren 17:13, Hubben 17:31, Café Bulten 18:00,
+        # Zaloonen 19:00. Then Basen next door, the 12:an round trip once its
+        # queue is gone (~20:00), and the pubs open until 03:00 last.
+        order = [6, 7, 18, 16, 11, 10, 3, 2, 14, 4, 5, 8, 17, 13, 12, 15, 9, 0, 1]
 
         if state[0] == 1 and 0<= len(pubs_so_far) < len(order):
             return [pubs[order[len(pubs_so_far)]], self.rule_always_enter_queue]
@@ -81,7 +87,8 @@ class Rules():
         else: 
             return False
 
-    def rule_always_enter_queue(self, agent, pubs):
+    def rule_always_enter_queue(self, agent, pubs, queue_length, time_step):
+        agent.set_queue_length(pubs, queue_length, time_step)
         return True #1 = enter queueu, 0 = do not enter queue
 
     def rule_order_test(self, agent, pubs):

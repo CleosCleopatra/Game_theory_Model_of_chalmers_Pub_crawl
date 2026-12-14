@@ -6,8 +6,8 @@ import math
 # Use walktimes[current_pub,destination_pub] to find the number
 walktimes = np.loadtxt("./walktimes.csv",dtype=int,delimiter=",")
 MAX_WALKING_DIST  = 30
-NUM_AGENTS = 340 #340
-FRACTION_PAR_GOERS = 0.1
+NUM_AGENTS = 300 # 1500 students (each agent is 5 students)
+FRACTION_PAR_GOERS = 0.08
 
 class Model:
     def __init__(self, our_agents_strategy, finish_time, num_agents, section_fractions, agent_types, walktimes, pubs, rng):
@@ -251,7 +251,7 @@ class Model:
                     self.agents_inside_pubs.append(agent)
                     empty_list[id_pub_arriving_at] -= 1
 
-                elif pub_arriving_at.is_open and agent.stay_in_queue(pub_arriving_at, queue_list[id_pub_arriving_at]):
+                elif pub_arriving_at.is_open and agent.stay_in_queue(pub_arriving_at, queue_list[id_pub_arriving_at], self.time):
                     self.agents_in_queue.append(agent)
                     agent.update_state(3, pub_arriving_at)
                     pub_arriving_at.add_agent_to_queue(agent)

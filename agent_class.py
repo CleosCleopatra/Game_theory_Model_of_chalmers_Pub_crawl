@@ -156,7 +156,7 @@ class General_agent(Agent):
         return waiting_time
 
 
-    def stay_in_queue(self, pub, queue_length):
+    def stay_in_queue(self, pub, queue_length, timestep):
             """
             Decides whether to enter the queue at a pub we have just arrived at
             """
@@ -198,7 +198,10 @@ class Par_agents(Agent, Rules):
         # the visitors and queue lengths which have been counted by the agent
         # -1 means the agent does not know. It will be updated once leaving the pub
         self.visitors   = -np.ones(len(pubs),dtype=int)
-        self.queues     = -np.ones_like(self.visitors)
+
+        self.queues = []
+        for pub in pubs:
+            self.queues.append([0, -1])
 
         self.active = True
 
@@ -262,8 +265,11 @@ class Par_agents(Agent, Rules):
 
         return next_pub
 
+    def set_queue_length(self, pub, queue_length, time_step):
+        self.queues[pub.get_index()] = [time_step, queue_length]
 
-    def stay_in_queue(self, pub, queue_length):
+
+    def stay_in_queue(self, pub, queue_length, timestep):
         """
         Decides whether to enter the queue at a pub we have just arrived at
         """
@@ -272,7 +278,7 @@ class Par_agents(Agent, Rules):
         #waiting_time = self.get_waiting_time(pub, queue_length)
         
         
-        return self.currently_active_rule[1](self, pub)
+        return self.currently_active_rule[1](self, pub, queue_length, timestep)
         
 
 

@@ -12,8 +12,9 @@ How the waiting time is found (for one run, one pub, one minute t):
   - Nobody queues and there is room -> 0 minutes (white).
   - Otherwise the newcomer stands behind the q people already queueing, so they
     get in at the (q+1)-th admission from the queue after minute t (the queue
-    is first come, first served). If that never happens before the pub closes,
-    the wait is counted as the time left until closing.
+    is first come, first served), or earlier if the queue empties and a spot
+    is free. If neither happens before the pub closes, the wait is counted as
+    the time left until closing.
 Each cell is the average over the open minutes of that hour and over N_RUNS runs.
 
 It also prints the fraction of Par agents that visited every pub before the
@@ -208,17 +209,24 @@ def wait_if_joining(pub_id, pub, data, waits):
     # Times at which someone was let in from the queue (wait > 0), in order
     admissions = np.sort([t for p, t, w in waits if p == pub_id and w > 0])
 
+    end = min(pub["close"], FINISH_TIME)
+    # next_free[t]: first minute >= t with nobody queueing and a free spot.
+    # By then everyone ahead of the newcomer is gone, so they are let in too.
+    # (Without this, a pub where nobody else queues would look like a long wait.)
+    free = (queue == 0) & (inside < pub["capacity"])
+    next_free = np.full(FINISH_TIME + 1, end)
+    for t in range(end - 1, -1, -1):
+        next_free[t] = t if free[t] else next_free[t + 1]
+
     result = np.full(FINISH_TIME, np.nan)
-    for t in range(pub["open"], min(pub["close"], FINISH_TIME)):
+    for t in range(pub["open"], end):
         q = queue[t]
         if q == 0 and inside[t] < pub["capacity"]:
             result[t] = 0
             continue
         nth = np.searchsorted(admissions, t, side="right") + q
-        if nth < len(admissions) and admissions[nth] < pub["close"]:
-            result[t] = admissions[nth] - t
-        else:
-            result[t] = min(pub["close"], FINISH_TIME) - t   # never got in
+        by_queue = admissions[nth] if nth < len(admissions) else end
+        result[t] = min(by_queue, next_free[t + 1], end) - t   # end = never got in
     return result
 
 
