@@ -22,17 +22,15 @@ class Pub:
         self.staying_score = pub_data["staying"]
         self.walktimes = walktimes
 
-        ###
-        self.walking_towards = 0
-        ###
+        # plotting
+        self.walking_towards = 0 # 
+        
 
         # Dynamic attributes
         self.is_open = False
         self.agents_inside = []
-        #self.queue = deque() #I dont think it has to be a deque since we are only ever adding people to the end of the queue and removing them from the start?
-        ##
         self.queue = []
-        ##
+        
     # opening and closing 
 
     ##
@@ -74,7 +72,6 @@ class Pub:
         """Open the pub (starts empty)."""
         self.is_open = True
         self.agents_inside = []
-        #self.queue = deque()
         self.queue = []
 
     def close(self):
@@ -147,7 +144,7 @@ class Pub:
         return max(self.capacity - len(self.agents_inside), 0)
 
    
-    # neccessary information for agents about pub -> maybe in the wrong file here idk
+    # getter functions for agents -> @HugoFidder@LeDeauve you want those in the agent class?
 
     def get_popularity(self):
         return self.popularity
