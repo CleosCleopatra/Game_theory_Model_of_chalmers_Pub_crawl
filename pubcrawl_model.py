@@ -1,5 +1,5 @@
 import numpy as np
-from optimal_agent import *
+from Old.optimal_agent import *
 import random
 import matplotlib.pyplot as plt
 from model_class import *
